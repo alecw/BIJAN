@@ -23,6 +23,7 @@ bijan-format-court-list = "bijan.format_court_list:main"
 bijan-make-group-upload-csv = "bijan.make_group_upload_csv:main"
 bijan-make-letter-writer-community-upload = "bijan.make_letter_writer_community_upload:main"
 bijan-convert-google-airtable-volunteers = "bijan.convert_google_airtable_volunteers:main"
+bijan-make-proton-upload-lists = "bijan.make_proton_upload_lists:main"
 
 [tool.setuptools]
 package-dir = { "bijan" = "src/python" }
