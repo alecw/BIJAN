@@ -10,7 +10,7 @@ location listings.
 2. [Install git](https://git-scm.com/install/) if not already installed.
 3. Run one of the commands listed below using `uvx`.  E.g.:
 ```
-uvx --with https://github.com/alecw/BIJAN.git bijan-make-group-upload-csv --help
+uvx --from https://github.com/alecw/BIJAN.git bijan-make-group-upload-csv --help
 ```
 ## Installation
 
@@ -26,5 +26,6 @@ The commands listed below are then on your path.
 - `bijan-make-group-upload-csv`
 - `bijan-make-letter-writer-community-upload`
 - `bijan-format-court-list`
+- `bijan-make-proton-upload-lists`
 
 Run any of them with `--help` for usage details.
