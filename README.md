@@ -27,5 +27,6 @@ The commands listed below are then on your path.
 - `bijan-make-letter-writer-community-upload`
 - `bijan-format-court-list`
 - `bijan-make-proton-upload-lists`
+- `bijan-scrape-proton-groups`
 
 Run any of them with `--help` for usage details.
