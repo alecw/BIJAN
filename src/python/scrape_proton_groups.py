@@ -11,6 +11,10 @@ with a line consisting of "More options". Within a record:
 Inputs are given as FILE,BATCH pairs (split at the first comma), e.g.
     scrape_proton_groups.py members1.txt,"Batch 1" members2.txt,"Batch 2" -o out.csv
 Output columns: email, status, batch.
+
+Emails that occur more than once (case-insensitively, within or across files)
+are reported on stderr: as a "conflict" if their statuses differ, otherwise as
+a "duplicate". All rows are still written to the output.
 """
 import argparse
 import csv
@@ -23,7 +27,7 @@ STATUS_LINES = {"Invited": "Invited", "Declined": "Declined"}
 
 
 def parse_file(path, batch):
-    """Yield (email, status, batch) for each record in the file."""
+    """Yield (email, status, batch, location) for each record in the file."""
     with open(path, encoding="utf-8-sig") as f:
         lines = f.read().splitlines()
     email = None
@@ -39,7 +43,7 @@ def parse_file(path, batch):
                 print(f"warning: {path}:{start}-{lineno}: record has no email "
                       "address; skipped", file=sys.stderr)
             else:
-                yield email, status, batch
+                yield email, status, batch, f"{path}:{start}"
             email, status, pending = None, "Accepted", False
             continue
         if line in STATUS_LINES:
@@ -57,6 +61,31 @@ def parse_file(path, batch):
     if pending:
         print(f"warning: {path}:{start}: trailing text after the last "
               f"'{END_LINE}' line ignored", file=sys.stderr)
+
+
+def report_duplicates(rows):
+    """Report repeated emails (case-insensitive) on stderr.
+
+    A "conflict" is a repeated email whose records have differing statuses;
+    otherwise it is a plain "duplicate". Returns (n_duplicates, n_conflicts).
+    """
+    groups = {}
+    for email, status, batch, loc in rows:
+        groups.setdefault(email.lower(), []).append((email, status, batch, loc))
+    dups = conflicts = 0
+    for recs in groups.values():
+        if len(recs) < 2:
+            continue
+        detail = "; ".join(f"{st} in {b} ({loc})" for _, st, b, loc in recs)
+        if len({st for _, st, _, _ in recs}) > 1:
+            conflicts += 1
+            print(f"conflict: {recs[0][0]} has differing statuses: {detail}",
+                  file=sys.stderr)
+        else:
+            dups += 1
+            print(f"duplicate: {recs[0][0]} appears {len(recs)} times: {detail}",
+                  file=sys.stderr)
+    return dups, conflicts
 
 
 def main():
@@ -83,18 +112,20 @@ def main():
         w = csv.writer(out, delimiter="\t" if args.format == "tab" else ",",
                        lineterminator="\n")
         w.writerow(["email", "status", "batch"])
-        count = 0
+        rows = []
         for path, batch in pairs:
             try:
                 for row in parse_file(path, batch):
-                    w.writerow(row)
-                    count += 1
+                    w.writerow(row[:3])
+                    rows.append(row)
             except OSError as e:
                 sys.exit(f"error: {e}")
     finally:
         if out is not sys.stdout:
             out.close()
-    print(f"{count} rows from {len(pairs)} file(s)", file=sys.stderr)
+    dups, conflicts = report_duplicates(rows)
+    print(f"{len(rows)} rows from {len(pairs)} file(s); "
+          f"{dups} duplicate(s), {conflicts} conflict(s)", file=sys.stderr)
 
 
 if __name__ == "__main__":
